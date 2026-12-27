@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
+import AccountControl from "./AccountControl";
 
 type HeaderFilters = { ip?: string; category?: string; type?: string; region?: string };
 
 export default function SiteHeader({ query = "", filters = {} }: { query?: string; filters?: HeaderFilters }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setMenuOpen(false);
@@ -42,7 +44,7 @@ export default function SiteHeader({ query = "", filters = {} }: { query?: strin
                 { href: "/products", label: "商品一覽" },
                 { href: "/events", label: "相關活動資訊" },
                 { href: "/#about", label: "關於宅研所" },
-                { href: "/admin", label: "管理後台" },
+                ...(isAdmin ? [{ href: "/admin", label: "管理後台" }] : []),
               ].map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#526b7d] hover:bg-[#eef3f6]">
                   {item.label}
@@ -67,7 +69,7 @@ export default function SiteHeader({ query = "", filters = {} }: { query?: strin
             </p>
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-3">
+          <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/products"
               className="hidden shrink-0 rounded-full bg-[#344b5e] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#263746] md:block"
@@ -76,7 +78,7 @@ export default function SiteHeader({ query = "", filters = {} }: { query?: strin
             </Link>
 
             {/* 桌機搜尋框 */}
-            <form action="/products#products" method="get" role="search" className="hidden items-center rounded-full border border-[#ccd4da] bg-white px-5 py-2.5 md:flex md:w-[300px] lg:w-[340px] xl:w-[440px]">
+            <form action="/products#products" method="get" role="search" className="hidden items-center rounded-full border border-[#ccd4da] bg-white px-5 py-2.5 md:flex md:w-[300px] lg:w-[340px] xl:w-[440px] min-w-0">
               <button type="submit" aria-label="搜尋" className="mr-3 text-[#9aa9b3]">⌕</button>
 
               {filterInputs.map(([key, value]) => <input type="hidden" key={key} name={key} value={value} />)}
@@ -84,6 +86,7 @@ export default function SiteHeader({ query = "", filters = {} }: { query?: strin
             </form>
 
             <ThemeToggle />
+            <AccountControl onAdminChange={setIsAdmin} />
           </div>
         </div>
 

@@ -7,7 +7,7 @@ import {
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export default function LoginForm() {
+export default function LoginForm({ storefront = false }: { storefront?: boolean }) {
   const router = useRouter();
 
   const supabase =
@@ -35,13 +35,13 @@ export default function LoginForm() {
     setLoading(true);
     setErrorMessage("");
 
-    const { error } =
+    const { data, error } =
       await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-    if (error) {
+    if (error || !data.user) {
       setLoading(false);
 
       setErrorMessage(
@@ -51,7 +51,17 @@ export default function LoginForm() {
       return;
     }
 
-    router.replace("/admin");
+    if (storefront) {
+      const { data: adminUser, error: roleError } = await supabase
+        .from("admin_users").select("role").eq("user_id", data.user.id).maybeSingle();
+      if (roleError || adminUser?.role !== "admin") {
+        await supabase.auth.signOut({ scope: "local" });
+        setLoading(false);
+        setErrorMessage("此帳號目前沒有登入權限。");
+        return;
+      }
+    }
+    router.replace(storefront ? "/" : "/admin");
     router.refresh();
   }
 
@@ -65,7 +75,7 @@ export default function LoginForm() {
           htmlFor="email"
           className="mb-2 block text-sm font-bold"
         >
-          管理員 Email
+          {storefront ? "Email" : "管理員 Email"}
         </label>
 
         <input
@@ -79,7 +89,7 @@ export default function LoginForm() {
             )
           }
           required
-          placeholder="admin@example.com"
+          placeholder={storefront ? "請輸入 Email" : "admin@example.com"}
           className="admin-input rounded-2xl px-4 py-3 text-sm transition"
         />
       </div>
@@ -121,7 +131,7 @@ export default function LoginForm() {
       >
         {loading
           ? "登入中..."
-          : "登入管理後台"}
+          : storefront ? "登入" : "登入管理後台"}
       </button>
     </form>
   );
