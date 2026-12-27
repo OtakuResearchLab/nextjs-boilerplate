@@ -84,9 +84,7 @@ export default async function AdminPage() {
               新增、修改及管理宅研所商品。
             </p>
 
-            <p className="admin-disabled mt-5 text-sm font-bold">
-              即將開放
-            </p>
+            <Link href="/admin/products" className="admin-link mt-5 inline-block text-sm font-bold">進入商品管理</Link>
           </div>
 
           <div className="admin-card rounded-[22px] p-6">
@@ -102,9 +100,7 @@ export default async function AdminPage() {
               審核自動偵測到的 ACG 活動資訊。
             </p>
 
-            <p className="admin-disabled mt-5 text-sm font-bold">
-              即將開放
-            </p>
+            <Link href="/admin/events" className="admin-link mt-5 inline-block text-sm font-bold">進入活動審核</Link>
           </div>
 
           <div className="admin-card rounded-[22px] p-6">

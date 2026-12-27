@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ThemeToggle from "../ThemeToggle";
+import LogoutButton from "./LogoutButton";
 
 type AdminHeaderProps = {
   email?: string | null;
@@ -29,6 +30,7 @@ export default function AdminHeader({
 
         <div className="flex items-center gap-3">
           <ThemeToggle />
+          <LogoutButton />
 
           <Link
             href="/"

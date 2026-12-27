@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductGallery from "./ProductGallery";
 import SiteHeader from "../../SiteHeader";
+import RecentProducts from "../../RecentProducts";
 
 export const dynamic = "force-dynamic";
 
@@ -382,9 +383,7 @@ export default async function ProductPage({
                 你曾瀏覽過
               </h2>
 
-              <div className="mt-5 flex min-h-[110px] items-center justify-center rounded-2xl bg-[#f7f5f1] text-sm text-[#8797a2]">
-                瀏覽紀錄功能將於下一階段加入。
-              </div>
+              <RecentProducts products={allProducts} currentId={product.id} />
             </section>
           </div>
 
