@@ -13,16 +13,20 @@ const SUPABASE_SECRET_KEY =
 const CRON_SECRET =
   process.env.CRON_SECRET!;
 
-const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_SECRET_KEY,
-  {
+function createCronClient() {
+  return createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
-  }
-);
+  });
+}
+
+let cronClient: ReturnType<typeof createCronClient> | undefined;
+
+function getSupabase() {
+  return (cronClient ??= createCronClient());
+}
 
 const SANTORA_URL =
   "https://santora.tw/information-of-live-concert/";
@@ -1238,7 +1242,7 @@ async function ensureEventSource(
   const {
     data: existing,
     error: lookupError,
-  } = await supabase
+  } = await getSupabase()
     .from(
       "event_sources"
     )
@@ -1267,7 +1271,7 @@ async function ensureEventSource(
 
   const {
     error: insertError,
-  } = await supabase
+  } = await getSupabase()
     .from(
       "event_sources"
     )
@@ -1311,12 +1315,17 @@ async function ensureEventSource(
 export async function GET(
   request: Request
 ) {
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ ok: false, error: "Event ingestion is disabled in previews." }, { status: 403 });
+  }
+
   try {
     /*
      * 1. Security
      */
     if (
       !CRON_SECRET ||
+      !SUPABASE_URL ||
       !SUPABASE_SECRET_KEY
     ) {
       return NextResponse.json(
@@ -1374,7 +1383,7 @@ export async function GET(
 
       error:
         trackedIpError,
-    } = await supabase
+    } = await getSupabase()
       .from(
         "tracked_ips"
       )
@@ -1504,7 +1513,7 @@ export async function GET(
 
           error:
             existingError,
-        } = await supabase
+        } = await getSupabase()
           .from(
             "events"
           )
@@ -1542,7 +1551,7 @@ export async function GET(
 
             if (enrichedVenue) {
               const { error: venueUpdateError } =
-                await supabase
+                await getSupabase()
                   .from("events")
                   .update({
                     venue: enrichedVenue,
@@ -1587,7 +1596,7 @@ export async function GET(
 
             error:
               insertEventError,
-          } = await supabase
+          } = await getSupabase()
             .from(
               "events"
             )
