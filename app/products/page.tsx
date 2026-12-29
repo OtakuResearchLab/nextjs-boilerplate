@@ -11,6 +11,7 @@ const supabase = createClient(
 );
 
 type SearchParams = {
+  q?: string | string[];
   ip?: string | string[];
   region?: string | string[];
   category?: string | string[];
@@ -23,6 +24,7 @@ function getParam(value: string | string[] | undefined) {
 
 function createFilterHref(
   current: {
+    q: string;
     ip: string;
     region: string;
     category: string;
@@ -37,6 +39,10 @@ function createFilterHref(
   };
 
   const query = new URLSearchParams();
+
+  if (next.q) {
+    query.set("q", next.q);
+  }
 
   if (next.ip !== "全部") {
     query.set("ip", next.ip);
@@ -87,6 +93,8 @@ export default async function ProductsPage({
 
   const allProducts = products ?? [];
   const params = await searchParams;
+  const keyword = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
+  const terms = keyword.toLocaleLowerCase("zh-TW").split(/\s+/).filter(Boolean);
 
   const ipList = [
     "全部",
@@ -154,6 +162,7 @@ export default async function ProductsPage({
     : "全部";
 
   const currentFilters = {
+    q: keyword,
     ip: selectedIp,
     region: selectedRegion,
     category: selectedCategory,
@@ -161,6 +170,13 @@ export default async function ProductsPage({
   };
 
   const filteredProducts = allProducts.filter((product) => {
+    const searchable = [
+      product.name, product.ip, product.category, product.source_type,
+      product.region, product.channel, product.status, product.description,
+      ...(Array.isArray(product.tags) ? product.tags : []),
+    ].filter(Boolean).join(" ").toLocaleLowerCase("zh-TW");
+    const matchesKeyword = terms.every((term) => searchable.includes(term));
+
     const matchesIp =
       selectedIp === "全部" || product.ip === selectedIp;
 
@@ -176,6 +192,7 @@ export default async function ProductsPage({
       product.source_type === selectedType;
 
     return (
+      matchesKeyword &&
       matchesIp &&
       matchesRegion &&
       matchesCategory &&
@@ -184,6 +201,7 @@ export default async function ProductsPage({
   });
 
   const hasActiveFilters =
+    Boolean(keyword) ||
     selectedRegion !== "全部" ||
     selectedCategory !== "全部" ||
     selectedType !== "全部";
@@ -191,7 +209,7 @@ export default async function ProductsPage({
   return (
     <main className="min-h-screen bg-[#f7f5f1] text-[#263746]">
       {/* 共用 Header */}
-      <SiteHeader />
+      <SiteHeader query={keyword} filters={currentFilters} />
 
       {/* Page Heading */}
       <section className="w-full px-5 pb-7 pt-8 md:px-8 md:pt-12 xl:px-10 2xl:px-12">
@@ -372,7 +390,7 @@ export default async function ProductsPage({
               </div>
 
               <span className="shrink-0 text-sm text-[#7890a3]">
-                共 {filteredProducts.length} 件
+                {keyword && <>搜尋「{keyword}」・</>}共 {filteredProducts.length} 件
               </span>
             </div>
 
